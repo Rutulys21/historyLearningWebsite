@@ -1,0 +1,137 @@
+Apie @Bean:
+@Bean yra anotacija, kuri užregistruoja metodą į IoC konteinerį, taip Spring jį gali valdyti (sukurti, saugoti, injektuoti)
+@Component /Service /Repository reikia dėti ant klasių, o jas Spring suranda per component scan. @Bean reikia dėti ant metodų.
+
+Pagal nutylėjimą bean’ai yra singleton: vienas egzempliorius visame konteineryje. @Configuration klasės apgaubiamos CGLIB...
+ proxy, todėl šis kodas nesukuria dviejų objektų:
+
+@Configuration
+public class AppConfig {
+
+    @Bean
+    public A a() { return new A(b()); }
+
+    @Bean
+    public B b() { return new B(); }   // b() grąžins tą patį konteinerio bean'ą
+}
+
+Gyvavimo ciklas trumpai
+Konteineris paleidžiamas ir nuskaito konfigūracijas.
+Iškviečiami @Bean metodai (singleton’ai sukuriami iš karto).
+Įvyksta injekcija ir inicializacija (@PostConstruct, initMethod).
+Bean’as naudojamas.
+Konteinerį uždarant iškviečiamas destroyMethod / @PreDestroy.
+
+
+@Bean
+public UserService userService(UserRepository repo, PasswordEncoder encoder) {
+    return new UserService(repo, encoder);
+}
+
+Metodo parametrai repo ir encoder yra priklausomybės. Spring pats randa konteineryje bean’us...
+ tų tipų ir paduoda juos į metodą. Jei jų nėra, aplikacija nepasileis ir pamatysi klaidą, kad trūksta bean’o.
+
+
+
+
+Kas yra singleton:
+Singleton yra principas, kad tam tikros klasės objektas egzistuoja tik vienas visoje programoje,...
+ o visi jį naudojantys gauna tą patį egzempliorių.
+
+Spring’e tai yra numatytasis bean’ų režimas (scope). Konteineris sukuria bean’ą vieną kartą ir kiekvienam,...
+ kas jo prašo, atiduoda tą patį objektą:
+
+Jei reikia naujo objekto kiekvieną kartą:
+@Bean
+@Scope("prototype")   // kiekvieną kartą, kai prašoma, sukuriamas naujas objektas
+public ShoppingCart cart() {
+    return new ShoppingCart();
+}
+
+
+
+HTTP knowledge:
+Užklausa susidaro iš: metodo + url + headers + body
+Spring pagal url ir HTTP metodą susiranda tinkamą controllerio metodą.
+
+@RequestMapping - Bendras bazinis kelias visiem šios klasės endpointams.
+
+@GetMapping - Get užklausa (Http priima get), get gauna duomenis (Frontend daro fetch).
+
+@PostMapping - Duomenų pateikimas arba naujam veiksmui inicijuoti pvz duomenu kelias:
+Frontend
+   ↓ POST /api/exams/3/submissions
+ExamController
+   ↓
+ExamSubmissionService
+   ├─ patikrina egzaminą ir atsakymus
+   ├─ perduoda atsakymus AttemptService
+   ├─ TEST įvertina programos logika
+   ├─ OPEN perduoda OpenAiService
+   └─ sudaro egzamino rezultatą
+        ↓
+SubmitExamResponse → JSON → frontend
+
+@RequestBody - Paimamas užklausos JSON body ir paverčiamas į request objektą, pvz:
+Frontend siunčia:
+{
+  "answers": [
+    {
+      "taskId": 10,
+      "optionId": 42,
+      "answerText": null
+    }
+  ]
+}
+Backende:
+new SubmitExamRequest(
+    List.of(
+        new ExamAnswerRequest(10L, 42L, null)
+    )
+);
+
+JEIGU JSON STRUKTŪRA NEATITINKA DTO AR JSON SUGADINTAS, tai metodas net nebus vykdomas.
+
+@RestController:
+metodų grąžinami Java objektai automatiškai paverčiami į HTTP atsakymo JSON
+
+
+
+
+
+
+Servlet – Java serverio komponentas, priimantis HTTP užklausas ir formuojantis HTTP atsakymus.
+Žemo lygio Java programoje būtų galima rašyti:
+public class ExampleServlet extends HttpServlet {
+
+    @Override
+    protected void doGet(
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) {
+        // GET užklausos apdorojimas
+    }
+}
+HttpServlet turi metodus:
+- doGet() – GET užklausoms;
+- doPost() – POST užklausoms;
+- doPut() – PUT užklausoms;
+- doDelete() – DELETE užklausoms.
+Spring projekte savo HttpServlet paprastai nekuriame. Spring jau turi pagrindinį servletą – DispatcherServlet.
+
+DispatcherServlet pagal @GetMapping, @PostMapping ir kitus mappingus suranda tinkamą controllerio metodą.
+
+Galima rašyti:
+String id = request.getParameter("id");
+Spring controlleriuose aiškiau naudoti specialias anotacijas:
+@RequestParam Long id
+
+Taip pat vietoje rankinio JSON skaitymo:
+request.getInputStream();
+naudojame:
+@RequestBody SubmitExamRequest request
+
+HttpServletRequest ir HttpServletResponse
+Objektas	                Ką reprezentuoja
+HttpServletRequest	    Tai, ką klientas atsiuntė serveriui
+HttpServletResponse	    Tai, ką serveris grąžina klientui

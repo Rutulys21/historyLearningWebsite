@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/* Teksto skalė padidinta 25 %, nekeičiant išdėstymo matų. */
+@theme {
+  --text-xs: 0.9375rem;
+  --text-sm: 1.09375rem;
+  --text-base: 1.25rem;
+  --text-lg: 1.40625rem;
+  --text-xl: 1.5625rem;
+}
+
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+  body {
+    font-size: var(--text-base);
+  }
+}
